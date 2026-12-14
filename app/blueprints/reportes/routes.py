@@ -1,10 +1,18 @@
-from flask import Blueprint, g, jsonify
+from flask import Blueprint, g, jsonify, render_template
 
 from app.models.costos import GastoRuta
 from app.models.operacion import Servicio
 from app.utils.decorators import roles_required
+from app.utils.web_auth import page_required
 
 bp = Blueprint("reportes", __name__)
+pages_bp = Blueprint("reportes_pages", __name__, template_folder="templates")
+
+
+@pages_bp.get("/reportes")
+@page_required("Administrador", "Operador")
+def reportes_page():
+    return render_template("reportes/reportes.html", active_page="reportes")
 
 
 @bp.get("/costos")

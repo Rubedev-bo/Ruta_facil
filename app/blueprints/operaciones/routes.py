@@ -1,8 +1,9 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify, render_template, request
 from flask_jwt_extended import get_jwt_identity
 from marshmallow import ValidationError
 
 from app.extensions import db
+from app.models.costos import Liquidacion
 from app.models.operacion import AlternativaSugerida, PaqueteTuristico, Servicio, Solicitud
 from app.schemas.servicio import AsignacionSchema, CambioEstadoSchema
 from app.schemas.solicitud import SolicitudSchema
@@ -10,9 +11,16 @@ from app.services.asignacion import generar_alternativas
 from app.services.estado import cambiar_estado
 from app.services.liquidacion import cerrar_liquidacion, conciliar_liquidacion
 from app.utils.decorators import roles_required
+from app.utils.web_auth import page_required
 
 bp = Blueprint("operaciones", __name__)
+pages_bp = Blueprint("operaciones_pages", __name__, template_folder="templates")
 
+
+@pages_bp.get("/operaciones/liquidaciones")
+@page_required("Administrador", "Operador")
+def liquidaciones_page():
+    return render_template("operaciones/liquidaciones.html", active_page="liquidaciones")
 
 @bp.post("/solicitudes")
 @roles_required("Administrador", "Operador")

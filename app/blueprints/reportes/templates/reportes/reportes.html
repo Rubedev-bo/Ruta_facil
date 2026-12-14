@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Reportes — RutaFácil{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="rf-page-heading">
+    <div>
+      <p class="rf-eyebrow rf-eyebrow--blue">SECCIÓN REPORTES · RF-08</p>
+      <h1 class="h3 mb-1">Reportes Gerenciales</h1>
+      <p class="rf-text-muted mb-0">Indicadores de costos, utilización de flota y desviaciones por servicio.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button id="btn-actualizar-reportes" type="button" class="btn btn-outline-secondary">Actualizar</button>
+      <button id="btn-exportar-csv" type="button" class="btn btn-success">Exportar a CSV</button>
+    </div>
+  </div>
+
+  <div class="rf-dashboard-grid rf-kpi-grid">
+    <div class="rf-card rf-kpi-card">
+      <div class="rf-kpi-top">
+        <span class="rf-kpi-caption">COSTO ESTIMADO TOTAL</span>
+        <span class="rf-kpi-icon rf-kpi-icon--blue"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+      </div>
+      <strong id="rep-estimado" class="rf-kpi-number">Bs 0.00</strong>
+      <span class="rf-kpi-detail">Presupuesto planificado en servicios</span>
+    </div>
+
+    <div class="rf-card rf-kpi-card">
+      <div class="rf-kpi-top">
+        <span class="rf-kpi-caption">GASTOS REALES</span>
+        <span class="rf-kpi-icon rf-kpi-icon--amber"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+      </div>
+      <strong id="rep-reales" class="rf-kpi-number">Bs 0.00</strong>
+      <span class="rf-kpi-detail">Comprobantes registrados en ruta</span>
+    </div>
+
+    <div class="rf-card rf-kpi-card">
+      <div class="rf-kpi-top">
+        <span class="rf-kpi-caption">DESVIACIÓN NETA</span>
+        <span class="rf-kpi-icon rf-kpi-icon--violet"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+      </div>
+      <strong id="rep-desviacion" class="rf-kpi-number">Bs 0.00</strong>
+      <span class="rf-kpi-detail">Diferencia entre gastos reales y estimados</span>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-5">
+      <div class="rf-card rf-table-card">
+        <div class="rf-panel-card pb-2">
+          <div class="rf-section-heading mb-0">
+            <div>
+              <p class="rf-eyebrow">FLOTA</p>
+              <h2 class="h6 mb-0">Servicios por Vehículo</h2>
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table rf-table mb-0">
+            <thead>
+              <tr>
+                <th>Vehículo ID</th>
+                <th class="text-end">Servicios</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-utilizacion">
+              <tr><td colspan="2" class="text-center rf-text-muted py-3">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-7">
+      <div class="rf-card rf-table-card">
+        <div class="rf-panel-card pb-2">
+          <div class="rf-section-heading mb-0">
+            <div>
+              <p class="rf-eyebrow">CONTROL DE COSTOS</p>
+              <h2 class="h6 mb-0">Desviaciones por Servicio</h2>
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table rf-table mb-0">
+            <thead>
+              <tr>
+                <th>Servicio ID</th>
+                <th class="text-end">Estimado</th>
+                <th class="text-end">Real</th>
+                <th class="text-end">Desviación</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-desviaciones">
+              <tr><td colspan="4" class="text-center rf-text-muted py-3">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reportes.js') }}" defer></script>
+{% endblock %}

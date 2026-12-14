@@ -1,4 +1,4 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify, render_template, request
 from marshmallow import ValidationError
 
 from app.extensions import db
@@ -9,8 +9,16 @@ from app.schemas.gasto import GastoSchema, SyncSchema
 from app.services.estado import cambiar_estado
 from app.services.sync import procesar_evento
 from app.utils.decorators import roles_required
+from app.utils.web_auth import page_required
 
 bp = Blueprint("chofer", __name__)
+pages_bp = Blueprint("chofer_pages", __name__, template_folder="templates")
+
+
+@pages_bp.get("/chofer/gastos")
+@page_required("Chofer", "Administrador")
+def gastos_page():
+    return render_template("chofer/gastos.html", active_page="gastos")
 
 
 def _chofer_actual():
@@ -21,7 +29,13 @@ def _chofer_actual():
     ).first()
 
 
-def _servicio_del_chofer(servicio_id):
+def _servicio_autorizado(servicio_id):
+    roles = set(getattr(g, "roles", []) or [])
+    if "Administrador" in roles:
+        return Servicio.query.filter_by(
+            id=servicio_id,
+            empresa_id=g.empresa_id,
+        ).first_or_404()
     chofer = _chofer_actual()
     if chofer is None:
         return None
@@ -33,18 +47,23 @@ def _servicio_del_chofer(servicio_id):
 
 
 @bp.get("/servicios")
-@roles_required("Chofer")
+@roles_required("Chofer", "Administrador")
 def mis_servicios():
-    chofer = _chofer_actual()
-    if chofer is None:
-        return jsonify([])
+    roles = set(getattr(g, "roles", []) or [])
+    if "Administrador" in roles:
+        servicios = Servicio.query.filter_by(empresa_id=g.empresa_id).all()
+    else:
+        chofer = _chofer_actual()
+        if chofer is None:
+            return jsonify([])
+        servicios = Servicio.query.filter_by(
+            empresa_id=g.empresa_id,
+            chofer_id=chofer.id,
+        ).all()
     return jsonify(
         [
             {"id": service.id, "estado": service.estado, "solicitud_id": service.solicitud_id}
-            for service in Servicio.query.filter_by(
-                empresa_id=g.empresa_id,
-                chofer_id=chofer.id,
-            ).all()
+            for service in servicios
         ]
     )
 
@@ -52,7 +71,7 @@ def mis_servicios():
 @bp.post("/servicios/<int:servicio_id>/iniciar")
 @roles_required("Chofer")
 def iniciar(servicio_id):
-    servicio = _servicio_del_chofer(servicio_id)
+    servicio = _servicio_autorizado(servicio_id)
     if servicio is None:
         return jsonify({"error": "No hay un chofer activo vinculado a este usuario"}), 403
     try:
@@ -67,7 +86,7 @@ def iniciar(servicio_id):
 @bp.post("/servicios/<int:servicio_id>/finalizar")
 @roles_required("Chofer")
 def finalizar(servicio_id):
-    servicio = _servicio_del_chofer(servicio_id)
+    servicio = _servicio_autorizado(servicio_id)
     if servicio is None:
         return jsonify({"error": "No hay un chofer activo vinculado a este usuario"}), 403
     try:
@@ -80,36 +99,36 @@ def finalizar(servicio_id):
 
 
 @bp.post("/servicios/<int:servicio_id>/gastos")
-@roles_required("Chofer")
+@roles_required("Chofer", "Administrador")
 def gasto(servicio_id):
     try:
         data = GastoSchema().load(request.get_json(silent=True) or {})
     except ValidationError as exc:
         return jsonify({"error": exc.messages}), 400
-    if data["monto"] > 50 and not data["fotografia_url"]:
+    if data["monto"] > 50 and not data.get("fotografia_url"):
         return jsonify({"error": "Fotografía obligatoria para gastos mayores a Bs 50.00"}), 400
-    servicio = _servicio_del_chofer(servicio_id)
+    servicio = _servicio_autorizado(servicio_id)
     if servicio is None:
         return jsonify({"error": "No hay un chofer activo vinculado a este usuario"}), 403
     existing = GastoRuta.query.filter_by(idempotency_key=data["idempotency_key"]).first()
     if existing:
         return jsonify({"id": existing.id, "duplicado": True})
-    gasto = GastoRuta(
+    nuevo_gasto = GastoRuta(
         empresa_id=g.empresa_id,
         servicio_id=servicio.id,
         tipo=data["tipo"],
         monto=data["monto"],
-        fotografia_url=data["fotografia_url"],
+        fotografia_url=data.get("fotografia_url"),
         idempotency_key=data["idempotency_key"],
         sincronizado=True,
     )
-    db.session.add(gasto)
+    db.session.add(nuevo_gasto)
     db.session.commit()
-    return jsonify({"id": gasto.id, "duplicado": False}), 201
+    return jsonify({"id": nuevo_gasto.id, "duplicado": False}), 201
 
 
 @bp.post("/sync")
-@roles_required("Chofer")
+@roles_required("Chofer", "Administrador")
 def sync():
     try:
         data = SyncSchema().load(request.get_json(silent=True) or {})

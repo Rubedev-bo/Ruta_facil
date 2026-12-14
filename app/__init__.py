@@ -58,6 +58,9 @@ def create_app(config_name=None):
     from app.blueprints.reportes.routes import bp as reportes_bp
     from app.models.seguridad import TokenRevocado
     from app.utils.tenant import set_tenant_context
+    from app.blueprints.chofer.routes import pages_bp as chofer_pages_bp
+    from app.blueprints.operaciones.routes import pages_bp as operaciones_pages_bp
+    from app.blueprints.reportes.routes import pages_bp as reportes_pages_bp
 
     @jwt.token_in_blocklist_loader
     def is_token_revoked(jwt_header, jwt_payload):
@@ -76,6 +79,9 @@ def create_app(config_name=None):
     app.register_blueprint(auth_pages_bp)
     app.register_blueprint(flota_pages_bp)
     app.register_blueprint(admin_pages_bp)
+    app.register_blueprint(chofer_pages_bp)
+    app.register_blueprint(operaciones_pages_bp)
+    app.register_blueprint(reportes_pages_bp)
 
     @app.context_processor
     def inject_web_context():
