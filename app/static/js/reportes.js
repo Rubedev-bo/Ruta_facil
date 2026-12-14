@@ -1,5 +1,11 @@
 (() => {
   let filasDesviacion = [];
+  let filasUtilizacion = [];
+  let resumenCostos = {
+    costo_estimado: 0,
+    gastos_reales: 0,
+    desviacion: 0,
+  };
 
   const repEstimado = document.getElementById("rep-estimado");
   const repReales = document.getElementById("rep-reales");
@@ -11,6 +17,8 @@
 
   if (!tbodyUtil || !tbodyDesv) return;
 
+  const formatMonto = (val) => Number(val || 0).toFixed(2);
+
   const cargarReportes = async () => {
     try {
       const [rCostos, rUtil, rDesv] = await Promise.all([
@@ -21,9 +29,14 @@
 
       if (rCostos.ok) {
         const c = await rCostos.json();
-        if (repEstimado) repEstimado.textContent = `Bs ${Number(c.costo_estimado || 0).toFixed(2)}`;
-        if (repReales) repReales.textContent = `Bs ${Number(c.gastos_reales || 0).toFixed(2)}`;
-        if (repDesviacion) repDesviacion.textContent = `Bs ${Number(c.desviacion || 0).toFixed(2)}`;
+        resumenCostos = {
+          costo_estimado: Number(c.costo_estimado || 0),
+          gastos_reales: Number(c.gastos_reales || 0),
+          desviacion: Number(c.desviacion || 0),
+        };
+        if (repEstimado) repEstimado.textContent = `Bs ${formatMonto(resumenCostos.costo_estimado)}`;
+        if (repReales) repReales.textContent = `Bs ${formatMonto(resumenCostos.gastos_reales)}`;
+        if (repDesviacion) repDesviacion.textContent = `Bs ${formatMonto(resumenCostos.desviacion)}`;
       } else {
         tbodyDesv.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-3">Error al cargar costos (${rCostos.status})</td></tr>`;
       }
@@ -31,6 +44,10 @@
       if (rUtil.ok) {
         const u = await rUtil.json();
         const entries = Object.entries(u.servicios_por_vehiculo || {});
+        filasUtilizacion = entries.map(([vehId, cant]) => ({
+          vehiculo_id: vehId,
+          servicios: Number(cant || 0),
+        }));
         tbodyUtil.innerHTML = entries.length
           ? entries.map(([vehId, cant]) => `<tr><td>#${vehId}</td><td class="text-end">${cant}</td></tr>`).join("")
           : `<tr><td colspan="2" class="text-center text-muted py-3">Sin datos</td></tr>`;
@@ -44,9 +61,9 @@
           ? filasDesviacion.map((row) => `
               <tr>
                 <td>#${row.servicio_id}</td>
-                <td class="text-end">Bs ${Number(row.estimado || 0).toFixed(2)}</td>
-                <td class="text-end">Bs ${Number(row.gastos || 0).toFixed(2)}</td>
-                <td class="text-end">Bs ${Number(row.desviacion || 0).toFixed(2)}</td>
+                <td class="text-end">Bs ${formatMonto(row.estimado)}</td>
+                <td class="text-end">Bs ${formatMonto(row.gastos)}</td>
+                <td class="text-end">Bs ${formatMonto(row.desviacion)}</td>
               </tr>
             `).join("")
           : `<tr><td colspan="4" class="text-center text-muted py-3">Sin datos</td></tr>`;
@@ -62,12 +79,39 @@
   btnActualizar?.addEventListener("click", cargarReportes);
 
   btnExportar?.addEventListener("click", () => {
-    const headers = ["servicio_id", "estimado", "gastos", "desviacion"];
+    const sep = ";";
+    const escapeCell = (val) => {
+      const str = String(val ?? "");
+      return /[;"\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    };
+    const filaDesdeB = (celdas) => ["", ...celdas].map(escapeCell).join(sep);
+
     const lines = [
-      headers.join(","),
-      ...filasDesviacion.map((r) => headers.map((h) => JSON.stringify(r[h] ?? "")).join(",")),
+      `sep=${sep}`,
+      "",
+      filaDesdeB(["servicio_id", "estimado_bs", "gastos_reales_bs", "desviacion_bs"]),
+      ...filasDesviacion.map((r) =>
+        filaDesdeB([
+          r.servicio_id ?? "",
+          formatMonto(r.estimado),
+          formatMonto(r.gastos),
+          formatMonto(r.desviacion),
+        ])
+      ),
+      "",
+      filaDesdeB(["vehiculo_id", "total_servicios"]),
+      ...filasUtilizacion.map((u) => filaDesdeB([u.vehiculo_id ?? "", u.servicios ?? 0])),
+      "",
+      filaDesdeB(["costo_estimado_total_bs", "gastos_reales_total_bs", "desviacion_neta_bs"]),
+      filaDesdeB([
+        formatMonto(resumenCostos.costo_estimado),
+        formatMonto(resumenCostos.gastos_reales),
+        formatMonto(resumenCostos.desviacion),
+      ]),
     ];
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+
+    const csvContent = "\uFEFF" + lines.join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

@@ -91,6 +91,9 @@
       <a class="rf-nav-link {{ 'is-active' if active_page == 'gastos' else '' }}"
         href="{{ url_for('chofer_pages.gastos_page') }}"><i class="bi bi-receipt" aria-hidden="true"></i>
         Gastos en Ruta</a>
+      <a class="rf-nav-link {{ 'is-active' if active_page == 'gastos_historial' else '' }}"
+        href="{{ url_for('chofer_pages.gastos_historial_page') }}"><i class="bi bi-table" aria-hidden="true"></i>
+        Historial de Gastos</a>
       {% endif %}
 
       <div class="rf-sidebar-footer">
