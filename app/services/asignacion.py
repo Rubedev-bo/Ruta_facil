@@ -214,7 +214,7 @@ def _tenant_parameter(empresa_id: int, clave: str, default: float) -> float:
     return float(parameter.valor) if parameter else default
 
 
-def generar_alternativas(solicitud_id: int) -> list[Alternative]:
+def generar_alternativas(solicitud_id: int, limite: int | None = 3) -> list[Alternative]:
     empresa_id = getattr(g, "empresa_id", None)
     if empresa_id is None:
         raise RuntimeError("Se requiere un contexto de empresa para asignar")
@@ -427,7 +427,7 @@ def generar_alternativas(solicitud_id: int) -> list[Alternative]:
 
     eligible.sort(key=lambda pair: (pair[0]["costo_estimado"], pair[1]))
     alternatives: list[Alternative] = []
-    for rank, (item, workload) in enumerate(eligible[:3], start=1):
+    for rank, (item, workload) in enumerate(eligible if limite is None else eligible[:limite], start=1):
         item["justificacion_ranking"] = (
             f"Alternativa #{rank}: costo total Bs {item['costo_estimado']:.2f}; "
             f"carga reciente del chofer {workload} servicio(s). "

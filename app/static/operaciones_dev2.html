@@ -1,0 +1,47 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RutaFácil · Operaciones</title>
+<link rel="stylesheet" href="/static/css/theme.css">
+<link rel="stylesheet" href="/static/operaciones_dev2.css"></head>
+<body>
+<header><strong>RutaFácil / Operaciones</strong><button id="logout" class="outline small" hidden>Cerrar sesión</button></header>
+<main>
+<div id="notice" role="status" hidden></div>
+<section id="login" class="panel"><h1>Ingreso a operaciones</h1>
+<p class="muted">Utiliza tu cuenta de operador o administrador de RutaFácil.</p>
+<form id="loginForm" method="post">
+<label>Código de empresa<input name="empresa_id" type="number" min="1" required></label>
+<label>Correo electrónico<input name="email" type="email" required autocomplete="username"></label>
+<label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>
+<button type="submit">Ingresar</button>
+</form></section>
+<section id="workspace" hidden>
+<div class="rowx"><div><h1>Tablero de operaciones</h1><p class="muted">Solicitudes y seguimiento de servicios</p></div><div class="actions"><button class="outline" id="refresh">Actualizar</button><button id="new">+ Nueva solicitud</button></div></div>
+<div id="board" class="board"></div><details class="panel"><summary>Solicitudes canceladas</summary><div id="cancelled"></div></details>
+</section>
+</main>
+<dialog id="requestDialog"><div class="rowx"><h2 id="requestTitle">Nueva solicitud</h2><button class="outline" type="button" data-close="requestDialog">Cerrar</button></div>
+<form id="requestForm" class="fields">
+<label>Nombre del cliente<input name="cliente_nombre" maxlength="150" required></label>
+<label>Teléfono<input name="cliente_telefono" type="tel" maxlength="40" required></label>
+<label class="full">Paquete turístico<select name="paquete_id" required></select></label>
+<label class="full">Hotel de recojo<input name="hotel_nombre" maxlength="150" required></label>
+<label>Latitud<input name="hotel_latitud" type="number" step="any" min="-90" max="90" required></label>
+<label>Longitud<input name="hotel_longitud" type="number" step="any" min="-180" max="180" required></label>
+<label>Salida<input name="salida" type="datetime-local" required></label>
+<label>Retorno<input name="retorno" type="datetime-local" required></label>
+<label>Cantidad de pasajeros<input name="pasajeros" type="number" min="1" step="1" required></label>
+<label>Personas con viático<input name="personas_derecho_viatico" type="number" min="0" step="1" value="0" required></label>
+<label class="full">Observaciones<textarea name="observaciones" maxlength="4000"></textarea></label>
+<div class="full"><button type="submit">Guardar solicitud</button></div>
+</form></dialog>
+<dialog id="topDialog"><div class="rowx"><h2>Evaluación Top 3</h2><button class="outline" data-close="topDialog">Cerrar</button></div><p id="topSummary" class="muted"></p><div id="options" class="options"></div></dialog>
+<dialog id="subDialog"><div class="rowx"><h2>Sustituir vehículo o chofer</h2><button class="outline" data-close="subDialog">Cerrar</button></div>
+<form id="subForm"><label>Combinación disponible<select name="candidate" required></select></label><p id="subCost" class="muted"></p><label>Justificación obligatoria<textarea name="motivo" required maxlength="4000"></textarea></label><button class="secondary" type="submit">Confirmar sustitución</button></form></dialog>
+<dialog id="stateDialog"><div class="rowx"><h2 id="stateTitle">Actualizar estado</h2><button class="outline" data-close="stateDialog">Cerrar</button></div>
+<form id="stateForm"><label id="targetLabel" hidden>Estado de destino<select name="estado"><option>Pendiente</option><option>Asignado</option><option>En Ruta</option><option>Finalizado</option></select></label><label id="odoLabel">Odómetro (km)<input name="odometro" type="number" step=".01" min="0" max="9999999999.99"></label><label id="reasonLabel">Motivo<textarea name="motivo" maxlength="4000"></textarea></label><button type="submit">Guardar estado</button></form></dialog>
+<script src="/static/operaciones_dev2.js" defer></script>
+</body></html>
+

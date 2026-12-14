@@ -1,7 +1,5 @@
 from datetime import UTC, datetime
-
 from app.extensions import db
-
 
 class PaqueteTuristico(db.Model):
     __tablename__ = "paquetes_turisticos"
@@ -15,12 +13,15 @@ class PaqueteTuristico(db.Model):
     dias = db.Column(db.Integer, nullable=False, default=1)
     activo = db.Column(db.Boolean, default=True, nullable=False)
 
-
 class Solicitud(db.Model):
     __tablename__ = "solicitudes"
     id = db.Column(db.Integer, primary_key=True)
     empresa_id = db.Column(db.Integer, db.ForeignKey("empresas.id"), nullable=False, index=True)
     paquete_id = db.Column(db.Integer, db.ForeignKey("paquetes_turisticos.id"), nullable=False)
+    # Nullable en la BD por compatibilidad histórica; obligatorios en SolicitudSchema.
+    cliente_nombre = db.Column(db.String(150))
+    cliente_telefono = db.Column(db.String(40))
+    observaciones = db.Column(db.Text)
     pasajeros = db.Column(db.Integer, nullable=False)
     personas_derecho_viatico = db.Column(db.Integer, nullable=False, default=0)
     hotel_nombre = db.Column(db.String(150), nullable=False)
@@ -28,9 +29,8 @@ class Solicitud(db.Model):
     hotel_longitud = db.Column(db.Numeric(10, 7), nullable=False)
     salida = db.Column(db.DateTime(timezone=True), nullable=False)
     retorno = db.Column(db.DateTime(timezone=True), nullable=False)
-    estado = db.Column(db.String(30), default="Nueva", nullable=False)
+    estado = db.Column(db.String(30), default="Pendiente", nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC))
-
 
 class Servicio(db.Model):
     __tablename__ = "servicios"
@@ -39,20 +39,18 @@ class Servicio(db.Model):
     solicitud_id = db.Column(db.Integer, db.ForeignKey("solicitudes.id"), nullable=False)
     vehiculo_id = db.Column(db.Integer, db.ForeignKey("vehiculos.id"), nullable=False)
     chofer_id = db.Column(db.Integer, db.ForeignKey("choferes.id"), nullable=False)
-    estado = db.Column(db.String(30), default="Borrador", nullable=False)
+    estado = db.Column(db.String(30), default="Asignado", nullable=False)
     distancia_a_km = db.Column(db.Numeric(10, 2), default=0)
     distancia_b_km = db.Column(db.Numeric(10, 2), default=0)
     duracion_estimada_min = db.Column(db.Numeric(10, 1), nullable=False, default=0)
     costo_estimado = db.Column(db.Numeric(12, 2), default=0)
     ruta_geometry = db.Column(db.JSON)
     motivo = db.Column(db.Text)
+    odometro_inicial = db.Column(db.Numeric(12, 2))
+    odometro_final = db.Column(db.Numeric(12, 2))
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC))
-    updated_at = db.Column(
-        db.DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        onupdate=lambda: datetime.now(UTC),
-    )
-
+    updated_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC),
+                           onupdate=lambda: datetime.now(UTC))
 
 class HistorialEstadoServicio(db.Model):
     __tablename__ = "historial_estado_servicio"
@@ -64,7 +62,6 @@ class HistorialEstadoServicio(db.Model):
     motivo = db.Column(db.Text)
     usuario_id = db.Column(db.Integer)
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC))
-
 
 class AlternativaSugerida(db.Model):
     __tablename__ = "alternativas_sugeridas"
